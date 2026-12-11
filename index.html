@@ -106,7 +106,102 @@ function definition(r){if(!builtinKeys.has(r[0]+'\t'+r[1]))return null;let entri
 function showMeaning(p,r){let entries=definition(r);if(!entries){p.textContent=r[2];return}entries.forEach(([pos,meaning],i)=>{let line=document.createElement('div');line.className='sense';let label=document.createElement('span');label.className='pos';label.textContent=pos;line.append(label);meaning.split('~').forEach((m,j)=>{let span=document.createElement('span');span.className=j===0&&i===0?'core':j===2?'supp':'secondary';span.textContent=(j?'；':'')+m;line.append(span)});p.append(line)})}
 function exportMeaning(r){let e=definition(r);return e?e.map(([p,m])=>p+' '+m.replaceAll('~','；')).join(' / '):r[2]}
 
-function seed(){let seen=new Set(data.map(r=>r[0]+'\t'+r[1].toLowerCase()));for(let r of builtins){let k=r[0]+'\t'+r[1].toLowerCase();if(!seen.has(k)){data.push(r);seen.add(k)}}}
+const essayGroup='写作翻译·作文高频表达';
+const essayExpressions=[
+  ["be beneficial to","对……有益"],
+  ["be conducive to","有利于……"],
+  ["benefit from","从……中受益"],
+  ["have a positive impact on","对……产生积极影响"],
+  ["be of great benefit to","对……大有裨益"],
+  ["be harmful to","对……有害"],
+  ["be detrimental to","不利于……"],
+  ["have a negative impact on","对……产生负面影响"],
+  ["pose a threat to","对……构成威胁"],
+  ["pose a challenge to","给……带来挑战"],
+  ["undermine","削弱、损害"],
+  ["hinder","阻碍"],
+  ["impair","损害、削弱"],
+  ["impose a burden on","给……带来负担"],
+  ["interfere with","干扰、妨碍"],
+  ["result in","导致"],
+  ["bring about","带来、引起"],
+  ["result from","由……引起"],
+  ["be associated with","与……有关"],
+  ["give sb. access to","使某人能够获取……"],
+  ["crucial","至关重要的"],
+  ["essential","必不可少的"],
+  ["valuable","有价值的"],
+  ["worthwhile","值得的"],
+  ["meaningful","有意义的"],
+  ["be of great significance to","对……具有重要意义"],
+  ["play a vital role in","在……中发挥重要作用"],
+  ["address an issue","处理问题"],
+  ["tackle a problem","解决问题"],
+  ["cope with pressure","应对压力"],
+  ["overcome difficulties","克服困难"],
+  ["alleviate pressure","缓解压力"],
+  ["eliminate barriers","消除障碍"],
+  ["adapt to changes","适应变化"],
+  ["enrich one's experience","丰富经验"],
+  ["acquire knowledge","获取知识"],
+  ["enhance efficiency","提高效率"],
+  ["develop critical thinking","培养批判性思维"],
+  ["cultivate good habits","培养良好习惯"],
+  ["strengthen interpersonal relationships","加强人际关系"],
+  ["boost self-confidence","增强自信"],
+  ["relieve academic pressure","缓解学业压力"],
+  ["achieve personal growth","实现个人成长"],
+  ["unlock one's potential","发掘个人潜力"],
+  ["favourable","有利的；赞同的"],
+  ["positive","积极的；正面的"],
+  ["harmful","有害的"],
+  ["adverse","不利的；负面的"],
+  ["considerable","相当大的；相当多的"],
+  ["numerous","众多的"],
+  ["various","各种各样的"],
+  ["practical","实用的；切实可行的"],
+  ["feasible","可行的"],
+  ["grave","严重的；重大的"],
+  ["effective","有效的"],
+  ["moreover","此外"],
+  ["furthermore","此外"],
+  ["in addition","此外"],
+  ["however","然而"],
+  ["nevertheless","然而"],
+  ["on the contrary","相反"],
+  ["by contrast","相反"],
+  ["therefore","因此"],
+  ["consequently","因此"],
+  ["thus","因此"],
+  ["thereby","从而"],
+  ["in turn","进而、反过来"],
+  ["for instance","例如"],
+  ["meanwhile","与此同时"],
+  ["in particular","尤其是"],
+  ["overall","总体而言"],
+  ["on the whole","总体而言"],
+  ["aggravate","加剧"],
+];
+
+function seed(){
+  const seen=new Set(data.map(row=>row[0]+'\t'+row[1].toLowerCase()));
+  for(const row of builtins){
+    const key=row[0]+'\t'+row[1].toLowerCase();
+    if(seen.has(key))continue;
+    data.push(row);
+    seen.add(key);
+  }
+
+  const normalize=word=>word.toLowerCase().trim().replaceAll('’',"'")
+    .replace(/^be (?=(?:beneficial|detrimental) to$)/,'');
+  const existingWords=new Set(data.flatMap(row=>row[1].split(' / ').map(normalize)));
+  for(const [word,meaning] of essayExpressions){
+    const normalized=normalize(word);
+    if(existingWords.has(normalized))continue;
+    data.push([essayGroup,word,meaning]);
+    existingWords.add(normalized);
+  }
+}
 function purpose(r,i){return i<originalCount?'听力阅读':r[0].startsWith('写作翻译')?'写作翻译':r[0].startsWith('听力阅读')||/听力|阅读/.test(r[0])?'听力阅读':/写作|翻译/.test(r[0])?'写作翻译':'其他'}
 function kind(r){return /·句式(?:·|$)/.test(r[0])?'句式':/·短语(?:·|$)/.test(r[0])?'短语':/·词汇(?:·|$)/.test(r[0])?'词汇':/\s/.test(r[1].replace(' / ','').trim())?'短语':'词汇'}
 function scope(r,i){return (!$('purpose').value||purpose(r,i)===$('purpose').value)&&(!$('kind').value||kind(r)===$('kind').value)&&(!$('group').value||r[0]===$('group').value)}
