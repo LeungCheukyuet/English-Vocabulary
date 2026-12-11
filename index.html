@@ -17,16 +17,28 @@ header {
   margin:16px 0;
   scroll-margin-top:12px;
 }
-.word-content { grid-column:2; grid-row:1; min-width:0; text-align:center; }
-.word-heading { display:flex; align-items:center; justify-content:center; gap:4px; }
-.word-heading .word { flex:0 1 auto; min-width:0; text-align:center; }
+.word-content { grid-column:2; grid-row:1; min-width:0; text-align:left; }
+.word-heading { display:flex; align-items:center; gap:4px; }
+.word-heading .word {
+  flex:0 1 auto;
+  min-width:0;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  color:inherit;
+  text-align:left;
+}
+@media (hover:hover) {
+  .word-heading .word:hover { text-decoration:underline; text-decoration-thickness:1px; }
+}
+.word-heading .word:focus-visible { outline:2px solid #123e76; outline-offset:3px; }
+.word-content .meaning { padding-inline:0!important; }
 .word-heading .pronounce { flex:none; }
 .card .tag { grid-column:1; grid-row:1; overflow-wrap:anywhere; }
 .tag span { display:block; line-height:22px; }
 .marks { grid-column:3; grid-row:1; display:grid; gap:3px; justify-self:end; }
 .marks button { min-width:76px; min-height:36px; padding:6px 12px; white-space:nowrap; }
-.card.review-card { grid-template-columns:minmax(0, 1fr); }
-.review-card .word-content { grid-column:1; }
 #review[aria-pressed="true"] { background:#e8edf5; }
 #backTop {
   position:fixed;
