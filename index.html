@@ -107,14 +107,19 @@ header {
 .review-card .word-content { grid-column:1; }
 .review-card .word-content .meaning { padding-block:4px!important; }
 .card.current-word {
-  margin-block:42px;
+  margin-block:56px;
   border-color:#6e9ad4;
   box-shadow:0 0 0 1px #6e9ad4;
 }
+.card.current-word .word { font-size:29px; }
+.current-word .meaning, .current-word .secondary { font-size:17px; }
+.current-word .core { font-size:21px; }
+.current-word .supp { font-size:16px; }
 #list.has-current-word { padding-bottom:60dvh; overflow-anchor:none; }
 #wordNavigation { display:none; }
 @media (max-width:600px) {
   .card.review-card { width:100%; }
+  .card.current-word .word { font-size:27px; }
   #wordNavigation:not([hidden]) {
     position:fixed;
     z-index:2;
@@ -245,7 +250,8 @@ seed();function save(){try{localStorage.setItem(key,JSON.stringify(state));local
   if(!next)return;
   const bounds=next.getBoundingClientRect();
   if(bounds.top<0||bounds.bottom>window.innerHeight){
-    next.scrollIntoView({block:'start',behavior:scrollBehavior()});
+    if(mobileWordLayout.matches)focusWord(next);
+    else next.scrollIntoView({block:'start',behavior:scrollBehavior()});
   }
 }
 function scrollBehavior(){
@@ -291,6 +297,7 @@ updateBackTop();
 const wordNavigation=$('wordNavigation');
 const previousWord=$('previousWord');
 const nextWord=$('nextWord');
+const mobileWordLayout=window.matchMedia('(max-width:600px)');
 let currentWord=null;
 let wordScrollFrame=0;
 
@@ -304,9 +311,13 @@ function scrollToWord(card){
   const bounds=card.getBoundingClientRect();
   const start=window.scrollY;
   const viewportHeight=window.innerHeight;
-  const offset=Math.max(12,viewportHeight*0.4-bounds.height/2);
+  const visual=window.visualViewport;
+  const anchor=mobileWordLayout.matches ? card.querySelector('.word-heading').getBoundingClientRect() : bounds;
+  const offset=mobileWordLayout.matches
+    ? (visual?.offsetTop??0)+(visual?.height??viewportHeight)*0.35
+    : Math.max(12,viewportHeight*0.4-bounds.height/2);
   const maxScroll=document.documentElement.scrollHeight-viewportHeight;
-  const end=Math.max(0,Math.min(maxScroll,start+bounds.top-offset));
+  const end=Math.max(0,Math.min(maxScroll,start+anchor.top-offset));
   if(scrollBehavior()==='instant'||Math.abs(end-start)<1){
     window.scrollTo({top:end,behavior:'instant'});
     return;
@@ -344,7 +355,9 @@ function updateWordNavigation(){
 function moveWord(direction){
   const cards=displayedWords();
   const target=cards[wordPosition(cards)+direction];
-  if(!target)return;
+  if(target)focusWord(target);
+}
+function focusWord(target){
   currentWord?.classList.remove('current-word');
   currentWord=target;
   target.classList.add('current-word');
