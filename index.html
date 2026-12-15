@@ -106,7 +106,12 @@ header {
 }
 .review-card .word-content { grid-column:1; }
 .review-card .word-content .meaning { padding-block:4px!important; }
-.card.current-word { border-color:#84a9d8; box-shadow:0 0 0 1px #84a9d8; }
+.card.current-word {
+  margin-block:42px;
+  border-color:#6e9ad4;
+  box-shadow:0 0 0 1px #6e9ad4;
+}
+#list.has-current-word { padding-bottom:60dvh; overflow-anchor:none; }
 #wordNavigation { display:none; }
 @media (max-width:600px) {
   .card.review-card { width:100%; }
@@ -115,10 +120,10 @@ header {
     z-index:2;
     display:flex;
     gap:4px;
-    right:calc(16px + env(safe-area-inset-right));
-    bottom:calc(28px + env(safe-area-inset-bottom));
+    right:calc(26px + env(safe-area-inset-right));
+    bottom:calc(48px + env(safe-area-inset-bottom));
   }
-  #wordNavigation button { padding:6px 8px; font-size:14px; box-shadow:0 2px 8px #17243a20; }
+  #wordNavigation button { min-height:48px; padding:7px 10px; font-size:15px; box-shadow:0 2px 8px #17243a20; }
   #wordNavigation button:disabled { color:#64748b; background:#edf0f5; cursor:default; }
   main { padding-bottom:calc(92px + env(safe-area-inset-bottom)); }
 }
@@ -274,13 +279,50 @@ arrangeLibraryTools();
 const backTop=$('backTop');
 function updateBackTop(){backTop.hidden=window.scrollY<240}
 window.addEventListener('scroll',updateBackTop,{passive:true});
-backTop.onclick=()=>window.scrollTo({top:0,behavior:scrollBehavior()});
+backTop.onclick=()=>{
+  stopWordScroll();
+  currentWord?.classList.remove('current-word');
+  currentWord=null;
+  $('list').classList.remove('has-current-word');
+  window.scrollTo({top:0,behavior:scrollBehavior()});
+};
 updateBackTop();
 
 const wordNavigation=$('wordNavigation');
 const previousWord=$('previousWord');
 const nextWord=$('nextWord');
 let currentWord=null;
+let wordScrollFrame=0;
+
+function stopWordScroll(){
+  cancelAnimationFrame(wordScrollFrame);
+  wordScrollFrame=0;
+}
+
+function scrollToWord(card){
+  stopWordScroll();
+  const bounds=card.getBoundingClientRect();
+  const start=window.scrollY;
+  const viewportHeight=window.innerHeight;
+  const offset=Math.max(12,viewportHeight*0.4-bounds.height/2);
+  const maxScroll=document.documentElement.scrollHeight-viewportHeight;
+  const end=Math.max(0,Math.min(maxScroll,start+bounds.top-offset));
+  if(scrollBehavior()==='instant'||Math.abs(end-start)<1){
+    window.scrollTo({top:end,behavior:'instant'});
+    return;
+  }
+  const started=performance.now();
+  function step(now){
+    const progress=Math.min(1,(now-started)/135);
+    const eased=1-(1-progress)**3;
+    window.scrollTo({top:start+(end-start)*eased,behavior:'instant'});
+    wordScrollFrame=progress<1?requestAnimationFrame(step):0;
+  }
+  wordScrollFrame=requestAnimationFrame(step);
+}
+
+window.addEventListener('touchstart',stopWordScroll,{passive:true});
+window.addEventListener('wheel',stopWordScroll,{passive:true});
 function displayedWords(){return $('list').children}
 function wordPosition(cards){
   if(currentWord?.isConnected)return Array.prototype.indexOf.call(cards,currentWord);
@@ -306,7 +348,8 @@ function moveWord(direction){
   currentWord?.classList.remove('current-word');
   currentWord=target;
   target.classList.add('current-word');
-  target.scrollIntoView({block:'start',behavior:scrollBehavior()});
+  $('list').classList.add('has-current-word');
+  scrollToWord(target);
   updateWordNavigation();
 }
 previousWord.onclick=()=>moveWord(-1);
@@ -342,7 +385,9 @@ if(!review){
 }
 if(all!==shown.has(i)){let p=document.createElement('div');p.className='meaning';showMeaning(p,data[i]);content.append(p)}$('list').append(d)});if(!$('list').children.length)$('list').textContent='此分类暂无词汇。';
   currentWord=currentWord?$('list').querySelector('[data-i="'+currentWord.dataset.i+'"]'):null;
+  stopWordScroll();
   currentWord?.classList.add('current-word');
+  $('list').classList.toggle('has-current-word',Boolean(currentWord));
   updateWordNavigation();
 }$('filter').onchange=render;$('reveal').onclick=()=>{all=!all;shown.clear();$('reveal').textContent=all?'隐藏全部释义':'显示全部释义';render()};$('review').onclick=()=>{
   review=!review;
